@@ -1,0 +1,27 @@
+# Environments
+venv/
+.venv/
+env/
+*.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+parts/
+downloads/
+eggs/
+.installed.cfg
+*.egg-info/
+*.egg
+
+# Database / Local storage
+local_wallets_db.json
+*.sqlite3
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
