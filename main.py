@@ -11,7 +11,8 @@ from bot import (
     add_handler,
     remove_handler,
     list_handler,
-    WalletTracker
+    WalletTracker,
+    start_health_server
 )
 
 # Configure Log Levels
@@ -31,6 +32,9 @@ async def post_init(application: Application):
     logger.info("Starting background crypto wallet polling tracker...")
     # Spawn the background asynchronous worker
     asyncio.create_task(tracker.start(application.bot))
+
+    logger.info("Starting embedded HTTP health check server for cloud platform probes...")
+    asyncio.create_task(start_health_server())
 
 async def post_stop(application: Application):
     """Lifecycle hook executed when the bot application shuts down."""

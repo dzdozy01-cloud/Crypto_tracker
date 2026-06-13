@@ -112,6 +112,36 @@ The application will successfully initialize the Telegram Bot interface and auto
 
 ---
 
+## 🚀 Northflank CI/CD Deployment Guide
+
+This project is 100% cloud-native and perfectly structured for immediate production deployment on **[Northflank](https://northflank.com)**.
+
+### Step 1: Create a PostgreSQL Addon on Northflank
+1. Log into your Northflank dashboard and navigate to your project.
+2. Click **Create Addon** and select **PostgreSQL**.
+3. Pick your preferred compute plan and region, then click **Create Addon**.
+4. Once deployed, Northflank will automatically maintain your PostgreSQL database instance.
+
+### Step 2: Create the Service
+1. In your Northflank project dashboard, click **Create Service** and select **Combined Service** *(or Worker Service)*.
+2. Under **Source**, connect your GitHub account and select your `Crypto_tracker` repository.
+3. Under **Build Options**, choose **Dockerfile**. Northflank will automatically detect the optimized `Dockerfile` located in the root of the repo.
+4. Under **Resources**, pick a resource plan (the `.slim` Python runtime consumes under 50 MB of RAM).
+
+### Step 3: Link Database & Add Environment Variables
+1. Under **Environment & Secrets**, click **Link Addon** and choose the PostgreSQL Addon you created in Step 1.
+   *(This automatically injects `POSTGRES_URL` / `DATABASE_URL` directly into your bot's environment).*
+2. Add your custom environment variables:
+   - `TELEGRAM_BOT_TOKEN` (Required)
+   - `TELEGRAM_CHAT_IDS` (Optional: comma-separated list of your allowed Telegram Admin Chat IDs)
+   - `ETHERSCAN_API_KEY`, `BSCSCAN_API_KEY`, `TRONGRID_API_KEY`, `HELIUS_API_KEY` (Optional)
+3. *(Optional)* If deploying as a Combined Service, verify that under **Ports & Networking**, port **`8080`** is added. The bot includes an automatic embedded HTTP Health Check server that listens on `8080` to answer Northflank's deployment readiness probes!
+4. Click **Create Service**.
+
+That's it! Northflank will build your Docker container, link the PostgreSQL database, pass the health probes successfully, and run your automated crypto tracking worker beautifully 24/7! 🎉
+
+---
+
 ## 📱 Telegram Bot Commands
 
 Once running, interact with your bot on Telegram:

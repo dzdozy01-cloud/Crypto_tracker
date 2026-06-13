@@ -1,0 +1,23 @@
+# Environments
+venv/
+.venv/
+env/
+*.env
+
+# Git
+.git/
+.gitignore
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
+# Local databases & temp
+local_wallets_db.json
+*.sqlite3
+
+# Documentation
+*.md

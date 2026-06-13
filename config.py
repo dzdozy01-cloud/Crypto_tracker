@@ -21,8 +21,14 @@ class Config:
     ]
 
     # Database
-    # Support DATABASE_URL, DATABASE_URI, or construct from Supabase env vars if needed
-    DATABASE_URL: str = os.getenv("DATABASE_URL") or os.getenv("DATABASE_URI") or ""
+    # Support Northflank Postgres injected variables, DATABASE_URL, or DATABASE_URI
+    DATABASE_URL: str = (
+        os.getenv("DATABASE_URL") or 
+        os.getenv("POSTGRES_URL") or 
+        os.getenv("POSTGRESQL_URL") or 
+        os.getenv("DATABASE_URI") or 
+        ""
+    )
 
     # Blockchain Explorer APIs
     BTC_API_PROVIDER: str = os.getenv("BTC_API_PROVIDER", "blockstream").lower()
