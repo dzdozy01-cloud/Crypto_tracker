@@ -1,6 +1,6 @@
 import html
 import logging
-from telegram import Update
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 from telegram.constants import ParseMode
 
@@ -16,6 +16,23 @@ def _is_authorized(chat_id: int) -> bool:
     if not config.TELEGRAM_CHAT_IDS:
         return True
     return chat_id in config.TELEGRAM_CHAT_IDS
+
+def _get_main_menu_keyboard() -> InlineKeyboardMarkup:
+    """Builds an elegant interactive inline keyboard menu dashboard."""
+    keyboard = [
+        [
+            InlineKeyboardButton("📋 My Tracked Wallets", callback_data="menu_list")
+        ],
+        [
+            InlineKeyboardButton("➕ Track New Wallet", callback_data="menu_add"),
+            InlineKeyboardButton("🗑 Remove Wallet", callback_data="menu_remove")
+        ],
+        [
+            InlineKeyboardButton("🌐 Supported Networks", callback_data="menu_networks"),
+            InlineKeyboardButton("📖 Help & Guides", callback_data="menu_help")
+        ]
+    ]
+    return InlineKeyboardMarkup(keyboard)
 
 async def start_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handles the /start command."""
@@ -33,15 +50,22 @@ async def start_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "• <code>BNB</code> - Binance Smart Chain\n"
         "• <code>SOL</code> - Solana\n"
         "• <code>TRX</code> - TRON\n\n"
-        "<b>Available Commands:</b>\n"
-        "🟢 /add [network] [address] [optional_label] - Add a wallet to track\n"
-        "🔴 /remove [address] - Stop tracking a wallet\n"
-        "📋 /list - View your tracked wallets\n"
-        "❓ /help - Show comprehensive instructions\n\n"
-        "<i>Example:</i>\n"
-        "<code>/add ETH 0x1234567890123456789012345678901234567890 Whale Wallet</code>"
+        "Use the interactive menu below or open the Telegram command menu to get started:"
     )
-    await update.message.reply_text(welcome_text, parse_mode=ParseMode.HTML)
+    await update.message.reply_text(welcome_text, parse_mode=ParseMode.HTML, reply_markup=_get_main_menu_keyboard())
+
+async def menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Handles the /menu command to display the interactive dashboard anytime."""
+    chat_id = update.effective_chat.id
+    if not _is_authorized(chat_id):
+        await update.message.reply_text("⛔️ You are not authorized to use this bot.")
+        return
+
+    dashboard_text = (
+        "🎛 <b>Crypto Tracker Main Dashboard</b> 📊\n\n"
+        "Select an option below to manage your monitored crypto wallet addresses or view interactive tracking guides:"
+    )
+    await update.message.reply_text(dashboard_text, parse_mode=ParseMode.HTML, reply_markup=_get_main_menu_keyboard())
 
 async def help_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handles the /help command."""
@@ -60,10 +84,10 @@ async def help_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "Use <code>/remove [wallet_address]</code> to delete it from your tracking list.\n\n"
         "<b>Listing Wallets:</b>\n"
         "Use <code>/list</code> to display all active tracking subscriptions.\n\n"
-        "<b>Alerts:</b>\n"
-        "Our background worker polls every 60 seconds to guarantee you never miss an inbound or outbound transfer! 🚀"
+        "<b>Interactive Dashboard:</b>\n"
+        "Type <code>/menu</code> anytime to manage your tracking list via interactive buttons!"
     )
-    await update.message.reply_text(help_text, parse_mode=ParseMode.HTML)
+    await update.message.reply_text(help_text, parse_mode=ParseMode.HTML, reply_markup=_get_main_menu_keyboard())
 
 async def add_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handles the /add command."""
@@ -107,10 +131,8 @@ async def add_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     address = normalize_address(network, raw_address)
 
-    # Let user know we are validating & fetching initial state
     msg = await update.message.reply_text("⏳ Saving wallet and syncing latest transaction state...")
 
-    # Fetch initial latest transaction to prevent old alerts
     init_tx_hash = ""
     try:
         fetcher = get_fetcher_for_network(network)
@@ -129,13 +151,15 @@ async def add_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"• <b>Address:</b> <code>{html.escape(address)}</code>\n"
             f"• <b>Label:</b> <b>{html.escape(label)}</b>\n\n"
             f"You will receive an alert automatically when a new transaction occurs.",
-            parse_mode=ParseMode.HTML
+            parse_mode=ParseMode.HTML,
+            reply_markup=_get_main_menu_keyboard()
         )
     else:
         await msg.edit_text(
             f"⚠️ <b>Failed to track wallet.</b>\n"
             f"It may already be tracked in your list, or a database error occurred.",
-            parse_mode=ParseMode.HTML
+            parse_mode=ParseMode.HTML,
+            reply_markup=_get_main_menu_keyboard()
         )
 
 async def remove_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -150,7 +174,8 @@ async def remove_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             "⚠️ <b>Please provide the wallet address to remove.</b>\n\n"
             "<b>Syntax:</b> <code>/remove [wallet_address]</code>",
-            parse_mode=ParseMode.HTML
+            parse_mode=ParseMode.HTML,
+            reply_markup=_get_main_menu_keyboard()
         )
         return
 
@@ -160,12 +185,14 @@ async def remove_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if success:
         await update.message.reply_text(
             f"🗑 <b>Removed wallet from tracking:</b>\n<code>{html.escape(address)}</code>",
-            parse_mode=ParseMode.HTML
+            parse_mode=ParseMode.HTML,
+            reply_markup=_get_main_menu_keyboard()
         )
     else:
         await update.message.reply_text(
             f"❌ <b>Wallet not found</b> in your tracked list:\n<code>{html.escape(address)}</code>",
-            parse_mode=ParseMode.HTML
+            parse_mode=ParseMode.HTML,
+            reply_markup=_get_main_menu_keyboard()
         )
 
 async def list_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -180,8 +207,9 @@ async def list_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not wallets:
         await update.message.reply_text(
             "📋 <b>You are currently not tracking any wallets.</b>\n\n"
-            "Use <code>/add [network] [address] [label]</code> to get started!",
-            parse_mode=ParseMode.HTML
+            "Click <b>[➕ Track New Wallet]</b> below to get started!",
+            parse_mode=ParseMode.HTML,
+            reply_markup=_get_main_menu_keyboard()
         )
         return
 
@@ -195,4 +223,84 @@ async def list_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"<code>{addr}</code>\n\n"
         )
 
-    await update.message.reply_text(response, parse_mode=ParseMode.HTML)
+    await update.message.reply_text(response, parse_mode=ParseMode.HTML, reply_markup=_get_main_menu_keyboard())
+
+async def menu_callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Handles clicks on the interactive inline keyboard menu buttons."""
+    query = update.callback_query
+    await query.answer()
+    chat_id = update.effective_chat.id
+
+    if not _is_authorized(chat_id):
+        await query.edit_message_text("⛔️ You are not authorized to use this bot.")
+        return
+
+    data = query.data
+
+    if data == "menu_list":
+        wallets = await db_manager.get_user_wallets(chat_id)
+        if not wallets:
+            response = (
+                "📋 <b>You are currently not tracking any wallets.</b>\n\n"
+                "Click <b>[➕ Track New Wallet]</b> below to get started!"
+            )
+        else:
+            response = f"📋 <b>Your Tracked Wallets ({len(wallets)}):</b>\n\n"
+            for idx, w in enumerate(wallets, start=1):
+                net = html.escape(w.get("network", "UNKNOWN"))
+                addr = html.escape(w.get("address", ""))
+                label = html.escape(w.get("label", ""))
+                response += (
+                    f"<b>{idx}. {label}</b> (<code>{net}</code>)\n"
+                    f"<code>{addr}</code>\n\n"
+                )
+        await query.edit_message_text(response, parse_mode=ParseMode.HTML, reply_markup=_get_main_menu_keyboard())
+
+    elif data == "menu_add":
+        add_text = (
+            "➕ <b>How to Track a New Wallet</b> 🎯\n\n"
+            "To add a wallet to your real-time monitoring list, simply copy and paste the command below with your details:\n\n"
+            "<b>Syntax:</b>\n"
+            "<code>/add [network] [address] [optional_label]</code>\n\n"
+            "<b>Quick Copy Examples:</b>\n"
+            "• <b>Ethereum / BSC:</b>\n"
+            "<code>/add ETH 0x71C7656EC7ab88b098defB751B7401B5f6d8976F Vault</code>\n\n"
+            "• <b>Bitcoin:</b>\n"
+            "<code>/add BTC bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq Whale</code>\n\n"
+            "• <b>Solana:</b>\n"
+            "<code>/add SOL 5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1 Sol</code>"
+        )
+        await query.edit_message_text(add_text, parse_mode=ParseMode.HTML, reply_markup=_get_main_menu_keyboard())
+
+    elif data == "menu_remove":
+        remove_text = (
+            "🗑 <b>How to Stop Tracking a Wallet</b> 🛑\n\n"
+            "To remove a wallet from your active monitoring list, copy and paste the command below with the exact wallet address:\n\n"
+            "<b>Syntax:</b>\n"
+            "<code>/remove [wallet_address]</code>\n\n"
+            "<b>Example:</b>\n"
+            "<code>/remove 0x71C7656EC7ab88b098defB751B7401B5f6d8976F</code>"
+        )
+        await query.edit_message_text(remove_text, parse_mode=ParseMode.HTML, reply_markup=_get_main_menu_keyboard())
+
+    elif data == "menu_networks":
+        net_text = (
+            "🌐 <b>Supported Blockchains & APIs</b> ⚡️\n\n"
+            "Our background worker polls real-time ledger states across the following highly reliable networks:\n\n"
+            "• <code>BTC</code> : <b>Bitcoin</b> (Blockstream API / Mempool)\n"
+            "• <code>ETH</code> : <b>Ethereum</b> (Etherscan Native & ERC-20 Tokens)\n"
+            "• <code>BNB</code> : <b>Binance Smart Chain</b> (BscScan Native & BEP-20 Tokens)\n"
+            "• <code>SOL</code> : <b>Solana</b> (Solana RPC Pre/Post Deltas & Helius)\n"
+            "• <code>TRX</code> : <b>TRON</b> (TronGrid Native TRX & TRC-20 USDT)"
+        )
+        await query.edit_message_text(net_text, parse_mode=ParseMode.HTML, reply_markup=_get_main_menu_keyboard())
+
+    elif data == "menu_help":
+        help_text = (
+            "📖 <b>Crypto Tracker Bot Instructions</b>\n\n"
+            "<b>Background Polling:</b>\n"
+            "Every 60 seconds, our asynchronous worker accurately inspects ledger balances to deliver instant Inbound 🟢, Outbound 🔴, and Swap 🔄 alerts.\n\n"
+            "<b>Managing Lists:</b>\n"
+            "You can use the native Telegram Menu button or summon this interactive dashboard anytime by typing <code>/menu</code>!"
+        )
+        await query.edit_message_text(help_text, parse_mode=ParseMode.HTML, reply_markup=_get_main_menu_keyboard())
